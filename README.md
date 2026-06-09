@@ -29,3 +29,21 @@ npm install
 6. Iniciar o aplicativo e gerar o QR Code:
 Bash
 npx expo start --tunnel
+
+### 2. ENTRAR NA PASTA BACKEND E INICIAR O BANCO DE DADOS:
+Agora, digite os seguintes comandos nesse novo terminal:
+
+Entre na pasta do backend:
+
+Bash
+cd backend
+Instale as dependências do banco (caso mude de ambiente ou precise garantir que o banco rode):
+
+Bash
+npm install
+Coloque o servidor do banco para rodar:
+
+Bash
+node server.js 
+
+NA BARRA DO TERMINAL > ENTRAR EM PORTAS > ENCONTRAR PORTA 3000 ALTERAR DE "PRIVATE" PARA "PUBLIC"
