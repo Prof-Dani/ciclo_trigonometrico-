@@ -1,28 +1,41 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View, TouchableOpacity } from 'react-native';
 import Slider from '@react-native-community/slider';
+import styles from './styles'; // Importando o CSS separado!
 
-// URL CORRIGIDA: Sem a barra no final
+const VALORES_NOTAVEIS = {
+  0:   { sen: "0",      cos: "1",       tan: "0" },
+  30:  { sen: "1/2",    cos: "√3/2",    tan: "√3/3" },
+  45:  { sen: "√2/2",   cos: "√2/2",    tan: "1" },
+  60:  { sen: "√3/2",   cos: "1/2",     tan: "√3" },
+  90:  { sen: "1",      cos: "0",       tan: "Indefinida" },
+  180: { sen: "0",      cos: "-1",      tan: "0" },
+  270: { sen: "-1",     cos: "0",       tan: "Indefinida" },
+  360: { sen: "0",      cos: "1",       tan: "0" }
+};
+
 const API_URL = "https://didactic-invention-7vg976jpjrq6hxvvx-3000.app.github.dev";
 
 export default function App() {
-  // Estado para guardar o ângulo atual selecionado pelo usuário
   const [angulo, setAngulo] = useState(0);
 
-  // Função para salvar o ângulo atual no SQLite
+  // Lógica dos Ângulos Notáveis (Agora posicionada corretamente dentro do componente!)
+  const anguloArredondado = Math.round(angulo);
+  const ehNotavel = VALORES_NOTAVEIS[anguloArredondado];
+
+  const stringSeno = ehNotavel ? ehNotavel.sen : Math.sin(angulo * Math.PI / 180).toFixed(4);
+  const stringCosseno = ehNotavel ? ehNotavel.cos : Math.cos(angulo * Math.PI / 180).toFixed(4);
+  const stringTangente = ehNotavel ? ehNotavel.tan : (anguloArredondado % 180 === 90 ? "Indefinida" : Math.tan(angulo * Math.PI / 180).toFixed(4));
+
   const salvarDadosNoBanco = async (anguloSalvar) => {
-    // Calcula o seno e o cosseno do ângulo que veio do Slider
     const rad = (anguloSalvar * Math.PI) / 180;
     const s = Math.sin(rad).toFixed(3);
     const c = Math.cos(rad).toFixed(3);
 
     try {
-      // LINK CORRIGIDO: Adicionada a barra única explícita aqui
       const resposta = await fetch(`${API_URL}/api/historico`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           angulo: Math.round(anguloSalvar),
           seno: parseFloat(s),
@@ -32,56 +45,29 @@ export default function App() {
 
       if (resposta.ok) {
         console.log(`Ângulo ${Math.round(anguloSalvar)}° gravado com sucesso!`);
-      } else {
-        console.log("Servidor respondeu, mas houve um erro interno.");
       }
     } catch (error) {
       console.log("Não foi possível conectar ao backend. Verifique se a porta 3000 está Pública.");
     }
   };
 
-  // Raio do círculo desenhado na tela (metade do tamanho do círculo)
   const raio = 125; 
-
-  // Converter o ângulo de graus para radianos (necessário para o JavaScript calcular)
   const radiano = (angulo * Math.PI) / 180;
-
-  // Calcular as coordenadas X e Y do ponto dourado usando Seno e Cosseno
   const pontoX = raio * Math.cos(radiano);
-  const pontoY = -raio * Math.sin(radiano); // Negativo porque no celular o Y cresce para baixo
+  const pontoY = -raio * Math.sin(radiano);
 
   return (
     <View style={styles.container}>
-      {/* Título e Valor do Ângulo */}
       <Text style={styles.title}>📐 Ciclo Trigonométrico</Text>
-      <Text style={styles.angleDisplay}>Ângulo: {Math.round(angulo)}°</Text>
+      <Text style={styles.angleDisplay}>Ângulo: {anguloArredondado}°</Text>
 
       {/* Área do Gráfico */}
       <View style={styles.graphicArea}>
-        
-        {/* O Círculo Azul */}
         <View style={styles.circle}>
-          
-          {/* Eixo Y (Verde) e Eixo X (Vermelho) */}
           <View style={styles.axisY} />
           <View style={styles.axisX} />
-          
-          {/* O Ponto Móvel (Dourado) */}
-          <View 
-            style={[
-              styles.movingPoint, 
-              {
-                // Move o ponto dinamicamente a partir do centro do círculo
-                transform: [
-                  { translateX: pontoX },
-                  { translateY: pontoY }
-                ]
-              }
-            ]} 
-          />
-          
+          <View style={[styles.movingPoint, { transform: [{ translateX: pontoX }, { translateY: pontoY }] }]} />
         </View>
-
       </View>
 
       {/* Barra de Arrastar (Slider) */}
@@ -95,81 +81,34 @@ export default function App() {
           maximumTrackTintColor="#888"
           thumbTintColor="#ffcc00"
           value={angulo}
-          onValueChange={(valor) => setAngulo(valor)} // Atualiza o ângulo na tela em tempo real
-          onSlidingComplete={(valor) => salvarDadosNoBanco(valor)} // Envia para o SQLite ao soltar o botão
+          onValueChange={(valor) => setAngulo(valor)}
+          onSlidingComplete={(valor) => salvarDadosNoBanco(valor)}
         />
+      </View>
+
+      {/* PARTE 3: Botões Rápidos de Ângulos Notáveis */}
+      <View style={styles.buttonsContainer}>
+        {[30, 45, 60, 90, 180, 270].map((valor) => (
+          <TouchableOpacity 
+            key={valor} 
+            style={styles.shortcutButton}
+            onPress={() => {
+              setAngulo(valor);
+              salvarDadosNoBanco(valor); // Já salva no banco de dados direto ao clicar!
+            }}
+          >
+            <Text style={styles.shortcutButtonText}>{valor}°</Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      {/* PARTE 3: Painel de Resultados */}
+      <View style={styles.resultsPanel}>
+        <Text style={styles.resultsTitle}>Valores do Ângulo:</Text>
+        <Text style={styles.resultText}>Seno (Eixo Y): <Text style={styles.valueSeno}>{stringSeno}</Text></Text>
+        <Text style={styles.resultText}>Cosseno (Eixo X): <Text style={styles.valueCosseno}>{stringCosseno}</Text></Text>
+        <Text style={styles.resultText}>Tangente: <Text style={styles.valueTangente}>{stringTangente}</Text></Text>
       </View>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#121212',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 20,
-  },
-  title: {
-    fontSize: 26,
-    fontWeight: 'bold',
-    color: '#fff',
-    marginBottom: 5,
-  },
-  angleDisplay: {
-    fontSize: 22,
-    fontWeight: '600',
-    color: '#ffcc00',
-    marginBottom: 30,
-  },
-  graphicArea: {
-    width: 300,
-    height: 300,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  circle: {
-    width: 250,
-    height: 250,
-    borderRadius: 250 / 2,
-    borderWidth: 3,
-    borderColor: '#4da6ff',
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
-  },
-  axisX: {
-    width: '100%',
-    height: 2,
-    backgroundColor: '#ff4d4d',
-    position: 'absolute',
-  },
-  axisY: {
-    width: 2,
-    height: '100%',
-    backgroundColor: '#4dff4d',
-    position: 'absolute',
-  },
-  movingPoint: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    backgroundColor: '#ffcc00',
-    position: 'absolute',
-    shadowColor: '#ffcc00',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0.8,
-    shadowRadius: 6,
-    elevation: 5,
-  },
-  sliderContainer: {
-    marginTop: 40,
-    alignItems: 'center',
-  },
-  sliderLabel: {
-    color: '#aaa',
-    marginBottom: 10,
-    fontSize: 14,
-  },
-});
